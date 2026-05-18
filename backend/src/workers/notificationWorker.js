@@ -3,23 +3,22 @@ require("dotenv").config();
 
 const { redis } = require("../config/redis");
 const { initDb } = require("../models/db");
-const { sendWhatsApp, sendSMS, sendPush, sendEmail } = require("../services/notificationService");
+const { getUserSettings } = require("../services/settingsService");
+const { sendWhatsApp, sendSMS, sendEmail } = require("../services/notificationService");
 
 const worker = new Worker(
   "notificationQueue",
   async (job) => {
-    const { channel, driver, message, dbJobId } = job.data;
+    const { channel, driver, message, dbJobId, userId } = job.data;
     const db = await initDb();
     const repo = db.getRepository("NotificationJob");
+    const settings = await getUserSettings(userId);
 
     await repo.update({ id: dbJobId }, { status: "processing", attempts: job.attemptsMade + 1 });
 
-    if (Math.random() < 0.08) throw new Error("Fallo simulado para reintentos");
-
-    if (channel === "whatsapp") await sendWhatsApp({ phone: driver.telefono, message });
-    else if (channel === "sms") await sendSMS({ phone: driver.telefono, message });
-    else if (channel === "push") await sendPush({ pushToken: driver.pushToken, message });
-    else if (channel === "email") await sendEmail({ email: driver.email, message });
+    if (channel === "whatsapp") await sendWhatsApp({ phone: driver.telefono, message, settings });
+    else if (channel === "sms") await sendSMS({ phone: driver.telefono, message, settings });
+    else if (channel === "email") await sendEmail({ email: driver.email, message, settings });
     else throw new Error(`Canal no soportado: ${channel}`);
 
     await repo.update({ id: dbJobId }, { status: "completed" });

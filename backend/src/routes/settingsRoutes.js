@@ -1,52 +1,22 @@
-﻿const express = require("express");
-const { initDb } = require("../models/db");
+const express = require("express");
+const { requireAuth } = require("../middleware/auth");
+const { defaultSettings, getUserSettings, saveUserSettings } = require("../services/settingsService");
 
 const router = express.Router();
 
-const CONFIG_KEY = "api_keys";
-
-const defaultSettings = {
-  twilioAccountSid: "",
-  twilioAuthToken: "",
-  twilioFromNumber: "",
-  metaWhatsappToken: "",
-  metaWhatsappPhoneId: "",
-  fcmServerKey: "",
-  resendApiKey: "",
-  emailFrom: "",
-};
-
-router.get("/keys", async (_, res) => {
+router.get("/keys", requireAuth, async (req, res) => {
   try {
-    const db = await initDb();
-    const repo = db.getRepository("AppSetting");
-    const item = await repo.findOneBy({ key: CONFIG_KEY });
-
-    if (!item) return res.json({ ...defaultSettings });
-
-    const parsed = JSON.parse(item.value);
-    return res.json({ ...defaultSettings, ...parsed });
+    const settings = await getUserSettings(req.user.id);
+    return res.json({ ...defaultSettings, ...settings });
   } catch (error) {
     console.error("settings get error:", error);
     return res.status(500).json({ error: "No se pudo obtener configuracion" });
   }
 });
 
-router.put("/keys", async (req, res) => {
+router.put("/keys", requireAuth, async (req, res) => {
   try {
-    const payload = { ...defaultSettings, ...(req.body || {}) };
-
-    const db = await initDb();
-    const repo = db.getRepository("AppSetting");
-
-    const existing = await repo.findOneBy({ key: CONFIG_KEY });
-    if (existing) {
-      existing.value = JSON.stringify(payload);
-      await repo.save(existing);
-    } else {
-      await repo.save({ key: CONFIG_KEY, value: JSON.stringify(payload) });
-    }
-
+    await saveUserSettings(req.user.id, req.body);
     return res.json({ ok: true, message: "Configuracion guardada" });
   } catch (error) {
     console.error("settings save error:", error);

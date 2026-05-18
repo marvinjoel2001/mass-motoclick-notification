@@ -9,6 +9,7 @@ const { redis } = require("./config/redis");
 const { initDb } = require("./models/db");
 const notificationRoutes = require("./routes/notificationRoutes");
 const settingsRoutes = require("./routes/settingsRoutes");
+const authRoutes = require("./routes/authRoutes");
 
 const app = express();
 const server = http.createServer(app);
@@ -20,6 +21,7 @@ const io = new Server(server, {
 app.use(cors({ origin: process.env.FRONTEND_URL || "http://localhost:3000" }));
 app.use(express.json({ limit: "10mb" }));
 app.get("/health", (_, res) => res.json({ ok: true }));
+app.use("/api/auth", authRoutes);
 app.use("/api", notificationRoutes);
 app.use("/api/settings", settingsRoutes);
 
@@ -81,7 +83,7 @@ queueEvents.on("failed", async ({ jobId }) => {
   try {
     await initDb();
     const port = Number(process.env.PORT || 4000);
-    server.listen(port, () => console.log(`Backend en http://localhost:${port}`));
+    server.listen(port, '0.0.0.0', () => console.log(`Backend en http://0.0.0.0:${port}`));
   } catch (error) {
     console.error("No se pudo iniciar backend:", error);
     process.exit(1);

@@ -50,12 +50,25 @@ const AppSettingSchema = new EntitySchema({
   },
 });
 
+const UserSchema = new EntitySchema({
+  name: "User",
+  columns: {
+    id: { type: String, primary: true },
+    username: { type: String, unique: true },
+    passwordHash: { type: String },
+    passwordSalt: { type: String },
+    role: { type: String, default: "admin" },
+    createdAt: { type: "datetime", createDate: true },
+    updatedAt: { type: "datetime", updateDate: true },
+  },
+});
+
 const AppDataSource = new DataSource({
   type: "sqljs",
   location: dbPath,
   autoSave: true,
   synchronize: true,
-  entities: [CampaignSchema, NotificationJobSchema, AppSettingSchema],
+  entities: [CampaignSchema, NotificationJobSchema, AppSettingSchema, UserSchema],
   logging: false,
 });
 
@@ -66,8 +79,26 @@ function createId(prefix) {
 async function initDb() {
   if (!AppDataSource.isInitialized) {
     await AppDataSource.initialize();
+    await ensureDefaultAdmin();
   }
   return AppDataSource;
+}
+
+async function ensureDefaultAdmin() {
+  const crypto = require("crypto");
+  const repo = AppDataSource.getRepository("User");
+  const existing = await repo.findOneBy({ username: "admin" });
+  if (existing) return;
+
+  const salt = crypto.randomBytes(16).toString("hex");
+  const passwordHash = crypto.pbkdf2Sync("admin", salt, 100000, 64, "sha512").toString("hex");
+  await repo.save({
+    id: createId("usr"),
+    username: "admin",
+    passwordHash,
+    passwordSalt: salt,
+    role: "admin",
+  });
 }
 
 module.exports = {
@@ -75,6 +106,7 @@ module.exports = {
   CampaignSchema,
   NotificationJobSchema,
   AppSettingSchema,
+  UserSchema,
   createId,
   initDb,
 };
