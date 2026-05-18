@@ -1,0 +1,20 @@
+﻿{
+  "name": "backend",
+  "version": "1.0.0",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node src/server.js",
+    "worker": "node src/workers/notificationWorker.js",
+    "db:init": "node src/scripts/initDb.js"
+  },
+  "dependencies": {
+    "bullmq": "^5.12.15",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "ioredis": "^5.4.1",
+    "socket.io": "^4.7.5",
+    "sql.js": "^1.13.0",
+    "typeorm": "^0.3.21"
+  }
+}
